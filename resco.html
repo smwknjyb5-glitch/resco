@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المقاومة اللونية وقيمتها</title>
+  <meta property="og:image" content="https://smwknjyb5-glitch.github.io/resco/rescol.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="صورة تطبيق  المقاومة اللونية">
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--tx:#1f2a37;--mut:#6b7280;--bd:#d9d5c7;--ac:#0f766e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--card:#1a232d;--tx:#e8edf2;--mut:#9aa6b2;--bd:#2c3846;--ac:#2dd4bf}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.6;padding:12px}
+.w{max-width:640px;margin:auto}
+h1{font-size:1.25rem;margin:4px 0 12px;text-align:center}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button,.n button{flex:1;padding:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+.on{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
+svg{width:100%;height:auto;display:block}
+.res{text-align:center;font-size:1.5rem;font-weight:bold;color:var(--ac);direction:ltr}
+.sub{text-align:center;color:var(--mut);font-size:.9rem;direction:ltr}
+.row{margin:8px 0}
+.row b{font-size:.9rem}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sw button{width:32px;height:32px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;padding:0}
+.sw button.on{outline:3px solid var(--ac);outline-offset:2px;border-color:var(--card)}
+label{display:block;font-size:.9rem;margin:6px 0 2px}
+input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+.g{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:.85rem;text-align:center}
+td,th{border:1px solid var(--bd);padding:4px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;border:1px solid var(--bd)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>المقاومة اللونية وقيمتها</h1>
+
+<div class="card">
+<div class="n tabs" id="nb"></div>
+<svg id="svg" viewBox="0 0 300 90" aria-label="مقاومة"></svg>
+<div class="res" id="val"></div>
+<div class="sub" id="rng"></div>
+</div>
+
+<div class="card"><div id="pick"></div></div>
+
+<div class="card">
+<b>من القيمة إلى الألوان</b>
+<div class="g">
+<div><label>القيمة</label><input id="v" type="number" inputmode="decimal" min="0" step="any" value="4.7"></div>
+<div><label>الوحدة</label><select id="u"><option value="1">Ω</option><option value="1000" selected>kΩ</option><option value="1000000">MΩ</option></select></div>
+</div>
+<div style="margin-top:8px"><button id="go" class="on" style="width:100%;padding:10px;border-radius:10px;border:0;font:inherit;cursor:pointer">أظهر الألوان على المقاومة</button></div>
+<div class="sub" id="msg" style="direction:rtl"></div>
+</div>
+
+<div class="card scroll">
+<b>جدول الألوان</b>
+<table id="tb"></table>
+</div>
+</div>
+
+<script>
+var COL=[
+{n:'أسود',h:'#1a1a1a'},{n:'بني',h:'#7a4a21'},{n:'أحمر',h:'#d62828'},{n:'برتقالي',h:'#f77f00'},
+{n:'أصفر',h:'#f4d03f'},{n:'أخضر',h:'#2e9e4f'},{n:'أزرق',h:'#2878d6'},{n:'بنفسجي',h:'#8e44ad'},
+{n:'رمادي',h:'#8a8a8a'},{n:'أبيض',h:'#f5f5f5'},{n:'ذهبي',h:'#c9a227'},{n:'فضي',h:'#bfc5cc'}];
+var TOL={1:1,2:2,5:0.5,6:0.25,7:0.1,8:0.05,10:5,11:10};
+var TC={1:100,2:50,3:15,4:25,6:10,7:5};
+var ROLES={4:['d','d','m','t'],5:['d','d','d','m','t'],6:['d','d','d','m','t','c']};
+var NAMES={d:'رقم',m:'المضاعف',t:'التسامح',c:'المعامل الحراري'};
+var n=4;
+var S={4:[1,0,2,10],5:[1,0,0,1,1],6:[1,0,0,1,1,1]};
+
+function allowed(r){
+  if(r=='d')return [0,1,2,3,4,5,6,7,8,9];
+  if(r=='m')return [0,1,2,3,4,5,6,7,8,9,10,11];
+  if(r=='t')return Object.keys(TOL).map(Number);
+  return Object.keys(TC).map(Number);
+}
+function fmt(v){
+  var u='Ω',d=1;
+  if(v>=1e9){u='GΩ';d=1e9}else if(v>=1e6){u='MΩ';d=1e6}else if(v>=1e3){u='kΩ';d=1e3}
+  var x=v/d;
+  return (Math.round(x*1000)/1000)+' '+u;
+}
+function calc(){
+  var s=S[n],r=ROLES[n],nd=n==4?2:3,num=0;
+  for(var i=0;i<nd;i++)num=num*10+s[i];
+  var mi=s[nd],mult=mi<=9?Math.pow(10,mi):Math.pow(10,9-mi-0+0);
+  if(mi==10)mult=0.1;if(mi==11)mult=0.01;
+  var v=num*mult,t=TOL[s[nd+1]];
+  return {v:v,t:t,tc:n==6?TC[s[nd+2]]:null};
+}
+function draw(){
+  var s=S[n],r=ROLES[n],svg='';
+  svg+='<line x1="0" y1="45" x2="300" y2="45" stroke="#9aa0a6" stroke-width="5"/>';
+  svg+='<rect x="55" y="12" width="190" height="66" rx="22" fill="#e8cfa0" stroke="#b8975c" stroke-width="2"/>';
+  var pos=n==4?[82,112,142,208]:n==5?[78,100,122,150,208]:[74,92,110,128,152,208];
+  pos=n==4?[85,115,145,205]:n==5?[80,103,126,150,205]:[76,96,116,136,158,208];
+  for(var i=0;i<s.length;i++){
+    var x=pos[i];
+    svg+='<rect x="'+x+'" y="12" width="14" height="66" fill="'+COL[s[i]].h+'" stroke="#0003"/>';
+  }
+  document.getElementById('svg').innerHTML=svg;
+  var c=calc();
+  document.getElementById('val').textContent=fmt(c.v)+'  ±'+c.t+'%';
+  var lo=c.v*(1-c.t/100),hi=c.v*(1+c.t/100);
+  document.getElementById('rng').textContent=fmt(lo)+'  –  '+fmt(hi)+(c.tc?'   |   '+c.tc+' ppm/°C':'');
+}
+function pick(){
+  var h='',r=ROLES[n],di=0;
+  for(var i=0;i<r.length;i++){
+    var role=r[i],lab=NAMES[role]+(role=='d'?' '+(++di):'');
+    h+='<div class="row"><b>الشريط '+(i+1)+' — '+lab+'</b><div class="sw">';
+    allowed(role).forEach(function(ci){
+      h+='<button title="'+COL[ci].n+'" aria-label="'+COL[ci].n+'" class="'+(S[n][i]==ci?'on':'')+'" style="background:'+COL[ci].h+'" data-i="'+i+'" data-c="'+ci+'"></button>';
+    });
+    h+='</div></div>';
+  }
+  var el=document.getElementById('pick');
+  el.innerHTML=h;
+  el.querySelectorAll('button').forEach(function(b){
+    b.onclick=function(){S[n][+b.dataset.i]=+b.dataset.c;all()};
+  });
+}
+function tabs(){
+  var el=document.getElementById('nb'),h='';
+  [4,5,6].forEach(function(k){h+='<button class="'+(k==n?'on':'')+'" data-k="'+k+'">'+k+' أشرطة</button>'});
+  el.innerHTML=h;
+  el.querySelectorAll('button').forEach(function(b){b.onclick=function(){n=+b.dataset.k;all()}});
+}
+function all(){tabs();draw();pick()}
+
+document.getElementById('go').onclick=function(){
+  var val=parseFloat(document.getElementById('v').value)*parseFloat(document.getElementById('u').value);
+  var msg=document.getElementById('msg');
+  if(!(val>0)){msg.textContent='أدخل قيمة أكبر من الصفر';return}
+  var nd=n==4?2:3,lo=Math.pow(10,nd-1),hi=Math.pow(10,nd)-1,found=false;
+  for(var m=-2;m<=9;m++){
+    var mt=val/Math.pow(10,m);
+    if(Math.abs(mt-Math.round(mt))<1e-6&&Math.round(mt)>=lo&&Math.round(mt)<=hi){
+      var str=String(Math.round(mt)),s=S[n];
+      for(var i=0;i<nd;i++)s[i]=+str[i];
+      s[nd]=m>=0?m:(m==-1?10:11);
+      found=true;break;
+    }
+  }
+  msg.textContent=found?'':'هذه القيمة لا تُمثَّل بـ '+n+' أشرطة، جرّب عدد أشرطة آخر';
+  all();
+};
+
+var t='<tr><th>اللون</th><th>الرقم</th><th>المضاعف</th><th>التسامح</th><th>ppm</th></tr>';
+var mm=['×1','×10','×100','×1k','×10k','×100k','×1M','×10M','×100M','×1G','×0.1','×0.01'];
+COL.forEach(function(c,i){
+  t+='<tr><td><span class="dot" style="background:'+c.h+'"></span> '+c.n+'</td><td>'+(i<=9?i:'—')+'</td><td>'+mm[i]+'</td><td>'+(TOL[i]!==undefined?'±'+TOL[i]+'%':'—')+'</td><td>'+(TC[i]||'—')+'</td></tr>';
+});
+document.getElementById('tb').innerHTML=t;
+all();
+</script>
+</body>
+</html>
